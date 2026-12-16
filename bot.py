@@ -3,8 +3,7 @@ import telebot
 from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton
 import yt_dlp
 
-# ضع التوكن الخاص ببوتك هنا
-TOKEN = "YOUR_BOT_TOKEN"
+TOKEN = "9098591107:AAFINrVQ70zrSXPl9r5dqe9VkQdJK5qngfk"
 
 bot = telebot.TeleBot(TOKEN)
 
@@ -22,7 +21,6 @@ def get_direct_link(message):
 
     wait_msg = bot.reply_to(message, "⏳ جاري استخراج رابط التحميل المباشر...")
 
-    # إعدادات yt-dlp لاستخراج أفضل صيغة جاهزة (فيديو + صوت في ملف واحد)
     ydl_opts = {
         'format': 'best[ext=mp4]/best',
         'quiet': True,
@@ -58,10 +56,9 @@ def get_direct_link(message):
         bot.edit_message_text(
             chat_id=message.chat.id,
             message_id=wait_msg.message_id,
-            text=f"❌ حدث خطأ أثناء معالجة الرابط. تأكد من أن الرابط عام وليس خاصاً."
+            text="❌ حدث خطأ أثناء معالجة الرابط. تأكد من أن الرابط عام وليس خاصاً."
         )
 
 if __name__ == "__main__":
     print("Bot is running...")
     bot.infinity_polling()
- 
