@@ -1,30 +1,32 @@
-import os
 import telebot
 from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton
 import yt_dlp
 
 TOKEN = "9098591107:AAFINrVQ70zrSXPl9r5dqe9VkQdJK5qngfk"
-
 bot = telebot.TeleBot(TOKEN)
 
 @bot.message_handler(commands=['start'])
 def send_welcome(message):
-    bot.reply_to(message, "أهلاً بك! أرسل لي رابط أي فيديو وسأعطيك رابط تحميل مباشر له مهما كان حجمه.")
+    bot.reply_to(message, "✅ البوت محدث وجاهز! أرسل رابط الفيديو.")
 
 @bot.message_handler(func=lambda message: True)
 def get_direct_link(message):
     url = message.text.strip()
-    
     if not url.startswith(("http://", "https://")):
-        bot.reply_to(message, "يرجى إرسال رابط صحيح يبدأ بـ http أو https.")
+        bot.reply_to(message, "يرجى إرسال رابط صحيح.")
         return
 
-    wait_msg = bot.reply_to(message, "⏳ جاري استخراج رابط التحميل المباشر...")
+    wait_msg = bot.reply_to(message, "⏳ جاري استخراج الرابط...")
 
     ydl_opts = {
         'format': 'best[ext=mp4]/best',
         'quiet': True,
         'no_warnings': True,
+        'extractor_args': {
+            'youtube': {
+                'player_client': ['android_vr', 'android', 'ios'],
+            }
+        },
     }
 
     try:
@@ -35,30 +37,23 @@ def get_direct_link(message):
 
             if direct_url:
                 markup = InlineKeyboardMarkup()
-                btn = InlineKeyboardButton(text="📥 اضغط هنا للتحميل المباشر", url=direct_url)
-                markup.add(btn)
-                
+                markup.add(InlineKeyboardButton(text="📥 اضغط هنا للتحميل المباشر", url=direct_url))
                 bot.edit_message_text(
                     chat_id=message.chat.id,
                     message_id=wait_msg.message_id,
-                    text=f"✅ **تم تجهيز الرابط بنجاح!**\n\n🎬 **العنوان:** {title}\n\nاضغط على الزر بالأسفل لفتح الفيديو في المتصفح وحفظه في هاتفك:",
+                    text=f"✅ **تم تجهيز الفيديو!**\n\n🎬 {title}",
                     reply_markup=markup,
                     parse_mode="Markdown"
                 )
             else:
-                bot.edit_message_text(
-                    chat_id=message.chat.id,
-                    message_id=wait_msg.message_id,
-                    text="❌ تعذر استخراج رابط مباشر لهذا الفيديو."
-                )
+                bot.edit_message_text(message.chat.id, wait_msg.message_id, "❌ لم يتم العثور على رابط مباشر.")
 
     except Exception as e:
         bot.edit_message_text(
             chat_id=message.chat.id,
             message_id=wait_msg.message_id,
-            text="❌ حدث خطأ أثناء معالجة الرابط. تأكد من أن الرابط عام وليس خاصاً."
+            text=f"❌ السبب التقني:\n{str(e)[:200]}"
         )
 
 if __name__ == "__main__":
-    print("Bot is running...")
     bot.infinity_polling()
