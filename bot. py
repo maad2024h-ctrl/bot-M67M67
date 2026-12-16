@@ -2,7 +2,7 @@ import os
 import telebot
 import yt_dlp
 
-TOKEN = "YOUR_BOT_TOKEN"
+TOKEN = "9098591107:AAFINrVQ70zrSXPl9r5dqe9VkQdJK5qngfk"
 bot = telebot.TeleBot(TOKEN)
 
 @bot.message_handler(commands=['start'])
