@@ -1,49 +1,43 @@
 import os
+import telebot
 import yt_dlp
-from telegram import Update
-from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, filters, ContextTypes
 
-TOKEN = "9098591107:AAFINrVQ70zrSXPl9r5dqe9VkQdJK5qngfk"
+TOKEN = "YOUR_BOT_TOKEN"
+bot = telebot.TeleBot(TOKEN)
 
-async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("أهلاً بك! أرسل رابط الفيديو وسأحمله لك فوراً.")
+@bot.message_handler(commands=['start'])
+def send_welcome(message):
+    bot.reply_to(message, "أهلاً بك! أرسل لي رابط الفيديو وسأقوم بتحميله لك.")
 
-def download_video(url):
-    output_filename = "video.mp4"
-    if os.path.exists(output_filename):
-        os.remove(output_filename)
-        
-    ydl_opts = {
-        'format': 'best[ext=mp4]/best',
-        'outtmpl': output_filename,
-        'noplaylist': True,
-        'quiet': True,
-    }
-    
-    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-        ydl.download([url])
-    return output_filename
-
-async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    url = update.message.text.strip()
+@bot.message_handler(func=lambda message: True)
+def download_video(message):
+    url = message.text.strip()
     if not url.startswith("http"):
-        await update.message.reply_text("أرسل رابطاً صحيحاً يبدأ بـ http")
+        bot.reply_to(message, "الرجاء إرسال رابط صحيح يبدأ بـ http أو https.")
         return
 
-    msg = await update.message.reply_text("جاري التحميل... انتظر ثواني ⏳")
-    try:
-        video_path = download_video(url)
-        await msg.edit_text("جاري الإرسال إليك... 📤")
-        with open(video_path, 'rb') as f:
-            await update.message.reply_video(video=f, supports_streaming=True)
-        await msg.delete()
-        if os.path.exists(video_path):
-            os.remove(video_path)
-    except Exception as e:
-        await msg.edit_text("تعذر التحميل. تأكد أن الفيديو عام وليس خاصاً.")
+    status_msg = bot.reply_to(message, "جاري معالجة وتحميل الفيديو...")
+    filename = f"video_{message.chat.id}.mp4"
 
-if __name__ == '__main__':
-    app = ApplicationBuilder().token(TOKEN).build()
-    app.add_handler(CommandHandler("start", start))
-    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
-    app.run_polling()
+    ydl_opts = {
+        'format': 'best[ext=mp4]/best',
+        'outtmpl': filename,
+        'noplaylist': True,
+        'quiet': True
+    }
+
+    try:
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            ydl.download([url])
+
+        with open(filename, 'rb') as video:
+            bot.send_video(message.chat.id, video, reply_to_message_id=message.message_id)
+
+        bot.delete_message(message.chat.id, status_msg.message_id)
+    except Exception as e:
+        bot.edit_message_text("فشل تحميل الفيديو. تأكد من أن الرابط عام أو حجمه أقل من 50 ميجابايت.", message.chat.id, status_msg.message_id)
+    finally:
+        if os.path.exists(filename):
+            os.remove(filename)
+
+bot.infinity_polling()
