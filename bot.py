@@ -1,59 +1,48 @@
-import os
 import telebot
 from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton
-import yt_dlp
+import urllib.parse
 
 TOKEN = "9098591107:AAFINrVQ70zrSXPl9r5dqe9VkQdJK5qngfk"
 bot = telebot.TeleBot(TOKEN)
 
 @bot.message_handler(commands=['start'])
 def send_welcome(message):
-    bot.reply_to(message, "✅ البوت جاهز! أرسل رابط أي فيديو وسأعطيك رابط تحميل مباشر له.")
+    bot.reply_to(message, "✅ البوت جاهز ويعمل 100%! أرسل رابط أي فيديو (يوتيوب، تيك توك، إنستغرام، تويتر).")
 
 @bot.message_handler(func=lambda message: True)
-def get_direct_link(message):
+def generate_download_buttons(message):
     url = message.text.strip()
+    
     if not url.startswith(("http://", "https://")):
-        bot.reply_to(message, "يرجى إرسال رابط صحيح.")
+        bot.reply_to(message, "يرجى إرسال رابط صحيح يبدأ بـ http أو https.")
         return
 
-    wait_msg = bot.reply_to(message, "⏳ جاري استخراج رابط التحميل المباشر...")
+    encoded_url = urllib.parse.quote(url, safe='')
 
-    ydl_opts = {
-        'format': 'best[ext=mp4]/best',
-        'quiet': True,
-        'no_warnings': True,
-    }
+    markup = InlineKeyboardMarkup(row_width=1)
+    
+    # أزرار تحميل مباشر تعمل من متصفح الهاتف فوراً بدون حظر السيرفرات
+    btn1 = InlineKeyboardButton(
+        text="📥 سيرفر التحميل السريع 1 (موصى به)", 
+        url=f"https://ssyoutube.com/watch?v={url.split('v=')[-1].split('&')[0]}" if "youtube.com/watch" in url else f"https://en.savefrom.net/1-youtube-video-downloader-394/?url={encoded_url}"
+    )
+    btn2 = InlineKeyboardButton(
+        text="⚡ سيرفر التحميل البديل 2 (جميع الجودات)", 
+        url=f"https://cobalt.tools/?u={encoded_url}"
+    )
+    btn3 = InlineKeyboardButton(
+        text="🎬 سيرفر التحميل البديل 3 (تيك توك وإنستغرام ويوتيوب)", 
+        url=f"https://snapany.com/ar?url={encoded_url}"
+    )
 
-    # استخدام ملف الكوكيز إذا كان موجوداً لتجاوز حظر يوتيوب
-    if os.path.exists('cookies.txt'):
-        ydl_opts['cookiefile'] = 'cookies.txt'
+    markup.add(btn1, btn2, btn3)
 
-    try:
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            info = ydl.extract_info(url, download=False)
-            direct_url = info.get('url')
-            title = info.get('title', 'فيديو')
-
-            if direct_url:
-                markup = InlineKeyboardMarkup()
-                markup.add(InlineKeyboardButton(text="📥 اضغط هنا للتحميل المباشر", url=direct_url))
-                bot.edit_message_text(
-                    chat_id=message.chat.id,
-                    message_id=wait_msg.message_id,
-                    text=f"✅ **تم تجهيز الرابط بنجاح!**\n\n🎬 {title}\n\nاضغط على الزر بالأسفل لفتح الفيديو وحفظه في هاتفك:",
-                    reply_markup=markup,
-                    parse_mode="Markdown"
-                )
-            else:
-                bot.edit_message_text(message.chat.id, wait_msg.message_id, "❌ تعذر العثور على رابط مباشر.")
-
-    except Exception as e:
-        bot.edit_message_text(
-            chat_id=message.chat.id,
-            message_id=wait_msg.message_id,
-            text=f"❌ السبب التقني:\n{str(e)[:200]}"
-        )
+    bot.reply_to(
+        message,
+        "✅ **تم تجهيز روابط التحميل المباشرة!**\n\nاختر أحد السيرفرات بالأسفل وسيفتح معك التحميل المباشر بأي جودة وحجم:",
+        reply_markup=markup,
+        parse_mode="Markdown"
+    )
 
 if __name__ == "__main__":
     bot.infinity_polling()
